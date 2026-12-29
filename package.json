@@ -1,0 +1,11 @@
+{
+  "name": "gps-photo-stamp",
+  "version": "1.0.0",
+  "description": "Draw location, date and time on a photo and save the GPS in its EXIF",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "scripts": { "test": "node --test" },
+  "homepage": "https://toolbench.in/tools/gps-map-camera",
+  "license": "MIT"
+}

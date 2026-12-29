@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>gps-photo-stamp demo</title>
+<style>
+  body { font: 16px system-ui; max-width: 640px; margin: 24px auto; padding: 0 16px; }
+  canvas { width: 100%; margin: 16px 0; }
+</style>
+<h1>Stamp a photo</h1>
+<p>Pick a photo and allow the location.</p>
+<input type="file" id="file" accept="image/*">
+<p id="status"></p>
+<canvas id="canvas" hidden></canvas>
+<a id="save" hidden>Download</a>
+<script type="module">
+  import { addExif, drawGeotag, fileNameFor, stampLines } from "./index.js";
+
+  const $ = (id) => document.getElementById(id);
+
+  $("file").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    $("status").textContent = "Getting the location…";
+    let pos;
+    try {
+      pos = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { enableHighAccuracy: true, timeout: 20000 }));
+    } catch {
+      $("status").textContent = "Couldn't get the location. Allow it and pick the photo again.";
+      return;
+    }
+    const { latitude: lat, longitude: lng, accuracy, altitude } = pos.coords;
+    const fix = { lat, lng, accuracy, altitude };
+    const takenAt = new Date();
+
+    const photo = await createImageBitmap(file);
+    const canvas = $("canvas");
+    canvas.width = photo.width;
+    canvas.height = photo.height;
+    canvas.getContext("2d").drawImage(photo, 0, 0);
+    drawGeotag(canvas, stampLines({ fix, takenAt, place: null }));
+    canvas.hidden = false;
+
+    const blob = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.92));
+    const jpeg = addExif(new Uint8Array(await blob.arrayBuffer()), { lat, lng, accuracy, takenAt });
+    $("save").href = URL.createObjectURL(new Blob([jpeg], { type: "image/jpeg" }));
+    $("save").download = fileNameFor(takenAt);
+    $("save").hidden = false;
+    $("status").textContent = "Done.";
+  };
+</script>
+</html>
